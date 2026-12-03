@@ -158,6 +158,16 @@ button{font:inherit}
 .chan .ca{width:62px;height:62px;border-radius:50%;background:linear-gradient(135deg,var(--burg),var(--gold))}
 .chan .cnm{font-size:12px;color:var(--ivory);text-align:center;line-height:1.2}
 
+/* account */
+.uavatar{width:34px;height:34px;border-radius:50%;overflow:hidden;background:linear-gradient(135deg,var(--burg),var(--gold));flex:0 0 auto;display:block}
+.uavatar img{width:100%;height:100%;object-fit:cover}
+.signin-prompt{max-width:420px;margin:30px auto;text-align:center;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:30px 24px}
+.sp-logo{width:64px;height:64px;border-radius:18px;margin:0 auto 16px;background:linear-gradient(135deg,var(--burg),var(--gold));display:grid;place-items:center}
+.sp-logo svg{width:30px;height:30px;fill:#fff;margin-inline-start:3px}
+.signin-prompt h2{font-size:20px;font-weight:800;margin-bottom:6px}
+.signin-prompt .ptxt{color:var(--muted);font-size:14px;margin-bottom:20px;line-height:1.7}
+.signin-prompt .primary{width:100%;padding:13px;border-radius:12px;border:0;background:linear-gradient(135deg,var(--burg),var(--gold));color:#fff;font-weight:800;font-size:15px;cursor:pointer}
+
 /* comments */
 .comments{margin-top:22px}
 .addc{display:flex;gap:11px;align-items:center;margin-bottom:18px}

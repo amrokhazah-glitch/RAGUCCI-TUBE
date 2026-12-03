@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useState } from "react";
+import { signIn, signOut, useSession } from "next-auth/react";
 
 const NAV = [
   { l: "الرئيسية", h: "/" },
@@ -16,6 +17,8 @@ const NAV = [
 
 export default function TopBar() {
   const [open, setOpen] = useState(false);
+  const { data: session } = useSession();
+  const user = session?.user;
 
   return (
     <>
@@ -39,10 +42,16 @@ export default function TopBar() {
           <Link className="icbtn onlydesktop" href="/settings" aria-label="الإعدادات">
             <svg className="ic" viewBox="0 0 24 24"><path d="M19.14 12.94a7.49 7.49 0 000-1.88l2-1.56-2-3.46-2.39.96a7.03 7.03 0 00-1.62-.94l-.36-2.54h-4l-.36 2.54c-.58.23-1.12.55-1.62.94l-2.39-.96-2 3.46 2 1.56a7.49 7.49 0 000 1.88l-2 1.56 2 3.46 2.39-.96c.5.39 1.04.71 1.62.94l.36 2.54h4l.36-2.54c.58-.23 1.12-.55 1.62-.94l2.39.96 2-3.46zM12 15.5A3.5 3.5 0 1115.5 12 3.5 3.5 0 0112 15.5z" /></svg>
           </Link>
-          <Link className="login" href="/login">
-            <svg style={{ width: 17, height: 17, fill: "#fff" }} viewBox="0 0 24 24"><path d="M12 12a5 5 0 10-5-5 5 5 0 005 5zm0 2c-3.3 0-10 1.7-10 5v3h20v-3c0-3.3-6.7-5-10-5z" /></svg>
-            <span>دخول</span>
-          </Link>
+          {user ? (
+            <Link href="/profile" className="uavatar" aria-label="حسابي">
+              {user.image ? <img src={user.image} alt="" referrerPolicy="no-referrer" /> : null}
+            </Link>
+          ) : (
+            <button className="login" onClick={() => signIn("google")}>
+              <svg style={{ width: 17, height: 17, fill: "#fff" }} viewBox="0 0 24 24"><path d="M12 12a5 5 0 10-5-5 5 5 0 005 5zm0 2c-3.3 0-10 1.7-10 5v3h20v-3c0-3.3-6.7-5-10-5z" /></svg>
+              <span>دخول</span>
+            </button>
+          )}
         </div>
       </header>
 
@@ -56,6 +65,15 @@ export default function TopBar() {
             {NAV.map((n, i) => (
               <Link key={n.l + i} href={n.h} className="dnav" onClick={() => setOpen(false)}>{n.l}</Link>
             ))}
+            <div style={{ borderTop: "1px solid var(--line)", marginTop: 8, paddingTop: 8 }}>
+              {user ? (
+                <button className="dnav" style={{ width: "100%", textAlign: "start", background: "none", border: 0, cursor: "pointer" }}
+                  onClick={() => { setOpen(false); signOut(); }}>تسجيل الخروج</button>
+              ) : (
+                <button className="dnav" style={{ width: "100%", textAlign: "start", background: "none", border: 0, cursor: "pointer", color: "var(--gold)" }}
+                  onClick={() => { setOpen(false); signIn("google"); }}>تسجيل الدخول بحساب Google</button>
+              )}
+            </div>
           </aside>
         </div>
       )}

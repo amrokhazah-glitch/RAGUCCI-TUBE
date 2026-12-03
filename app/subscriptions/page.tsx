@@ -1,23 +1,42 @@
-import { getProvider } from "@/lib/video/provider";
-import VideoCard from "@/components/VideoCard";
-import type { Video } from "@/lib/video/types";
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/lib/auth";
+import { fetchSubscriptions } from "@/lib/youtube-user";
+import SignInPrompt from "@/components/SignInPrompt";
 
-const CHANNELS = ["RAGUCCI Media", "Pro Gaming", "عالم التقنية", "Music Lounge", "Street Food", "Sports Zone", "Explore", "Daily News"];
+export const dynamic = "force-dynamic";
 
 export default async function Subscriptions() {
-  const provider = getProvider();
-  let vids: Video[] = [];
-  try { vids = await provider.trending(); } catch {}
+  const session = await getServerSession(authOptions);
+  const token = (session as unknown as { accessToken?: string })?.accessToken;
+
+  if (!token) {
+    return (
+      <>
+        <h1 className="ptitle">الاشتراكات</h1>
+        <SignInPrompt />
+      </>
+    );
+  }
+
+  const channels = await fetchSubscriptions(token);
+
   return (
     <>
-      <h1 className="ptitle">الاشتراكات</h1>
-      <div className="chans">
-        {CHANNELS.map((c) => (
-          <div key={c} className="chan"><div className="ca" /><div className="cnm">{c}</div></div>
-        ))}
-      </div>
-      <div className="sec-h"><h2>آخر الفيديوهات</h2></div>
-      <div className="grid">{vids.map((v) => <VideoCard key={v.id} v={v} />)}</div>
+      <h1 className="ptitle">اشتراكاتك</h1>
+      {channels.length === 0 ? (
+        <p className="muted" style={{ padding: "16px 2px" }}>ما لقينا اشتراكات على هذا الحساب.</p>
+      ) : (
+        <div className="chans" style={{ flexWrap: "wrap" }}>
+          {channels.map((c) => (
+            <div key={c.id} className="chan">
+              <div className="ca">
+                {c.thumbnail ? <img src={c.thumbnail} alt="" referrerPolicy="no-referrer" style={{ width: "100%", height: "100%", borderRadius: "50%", objectFit: "cover" }} /> : null}
+              </div>
+              <div className="cnm">{c.title}</div>
+            </div>
+          ))}
+        </div>
+      )}
     </>
   );
 }

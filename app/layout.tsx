@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import TopBar from "@/components/TopBar";
 import Sidebar from "@/components/Sidebar";
 import BottomNav from "@/components/BottomNav";
+import Providers from "@/components/Providers";
 
 export const metadata: Metadata = {
   title: "RAGUCCI TUBE",
@@ -14,12 +15,14 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="ar" dir="rtl">
       <body>
-        <TopBar />
-        <div className="shell">
-          <Sidebar />
-          <main className="main">{children}</main>
-        </div>
-        <BottomNav />
+        <Providers>
+          <TopBar />
+          <div className="shell">
+            <Sidebar />
+            <main className="main">{children}</main>
+          </div>
+          <BottomNav />
+        </Providers>
       </body>
     </html>
   );
