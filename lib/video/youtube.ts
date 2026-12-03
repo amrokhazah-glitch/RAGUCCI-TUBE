@@ -1,4 +1,4 @@
-import type { Video, VideoDetail, VideoProvider } from "./types";
+import type { Video, VideoDetail, VideoProvider, Comment } from "./types";
 
 const API = "https://www.googleapis.com/youtube/v3";
 const KEY = () => process.env.YOUTUBE_API_KEY || "";
@@ -95,5 +95,25 @@ export const youtubeProvider: VideoProvider = {
     const words = v.title.split(/\s+/).slice(0, 4).join(" ");
     const results = await this.search(words);
     return results.filter((r) => r.id !== id).slice(0, 12);
+  },
+
+  async comments(videoId: string) {
+    try {
+      const data = await get("commentThreads", {
+        part: "snippet", videoId, maxResults: "20", order: "relevance", textFormat: "plainText",
+      });
+      return (data.items || []).map((it: any): Comment => {
+        const s = it.snippet?.topLevelComment?.snippet || {};
+        return {
+          id: it.id,
+          author: s.authorDisplayName || "",
+          text: s.textDisplay || "",
+          likesText: s.likeCount != null ? String(s.likeCount) : undefined,
+          publishedText: fmtDate(s.publishedAt),
+        };
+      });
+    } catch {
+      return []; // comments may be disabled for the video
+    }
   },
 };

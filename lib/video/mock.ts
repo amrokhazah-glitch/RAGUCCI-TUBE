@@ -1,4 +1,16 @@
-import type { Video, VideoDetail, VideoProvider } from "./types";
+import type { Video, VideoDetail, VideoProvider, Comment } from "./types";
+
+const COMMENTS = [
+  "فيديو رائع! استمر 🔥",
+  "شكراً على المحتوى المفيد",
+  "أفضل قناة أتابعها",
+  "جودة التصوير ممتازة 👌",
+  "بانتظار الجزء الثاني",
+  "محتوى محترم جداً",
+  "أول تعليق 😄",
+  "الله يعطيك العافية",
+];
+const NAMES = ["Amro", "سارة", "Khaled", "ليان", "Omar", "RAGUCCI Fan", "نور", "Ziad"];
 
 const TITLES = [
   "أقوى اللحظات في المباراة النهائية",
@@ -40,5 +52,18 @@ export const mockProvider: VideoProvider = {
     const base = make(1);
     const detail: VideoDetail = { ...base, id, description: "هذا محتوى تجريبي لعرض شكل RAGUCCI TUBE. تظهر الفيديوهات الحقيقية بعد ربط مصدر الفيديو الرسمي." };
     return detail;
+  },
+  async comments() {
+    const out: Comment[] = [];
+    for (let i = 0; i < 8; i++) {
+      out.push({
+        id: "c" + i,
+        author: pick(NAMES, i * 3 + 1),
+        text: pick(COMMENTS, i * 2),
+        likesText: String((i * 7 + 3) % 50),
+        publishedText: pick(["قبل ساعة", "قبل يوم", "قبل أسبوع"], i),
+      });
+    }
+    return out;
   },
 };

@@ -158,6 +158,21 @@ button{font:inherit}
 .chan .ca{width:62px;height:62px;border-radius:50%;background:linear-gradient(135deg,var(--burg),var(--gold))}
 .chan .cnm{font-size:12px;color:var(--ivory);text-align:center;line-height:1.2}
 
+/* comments */
+.comments{margin-top:22px}
+.addc{display:flex;gap:11px;align-items:center;margin-bottom:18px}
+.addc input{flex:1;background:transparent;border:0;border-bottom:1px solid var(--line);color:var(--ivory);font-size:14px;padding:8px 2px;outline:none}
+.addc input:focus{border-bottom-color:var(--gold)}
+.cmt{display:flex;gap:11px;margin-bottom:16px}
+.cmt .avatar{width:38px;height:38px}
+.cbody{min-width:0;flex:1}
+.chead{display:flex;align-items:baseline;gap:8px}
+.chead b{font-size:13.5px;font-weight:700}
+.chead span{color:var(--muted);font-size:12px}
+.ctext{font-size:14px;margin-top:3px;line-height:1.6;white-space:pre-wrap}
+.cfoot{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:12.5px;margin-top:6px}
+.cfoot svg{width:15px;height:15px;fill:var(--muted)}
+
 /* drawer (hamburger menu) */
 .drawer-wrap{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.5)}
 .drawer{position:absolute;top:0;bottom:0;inset-inline-start:0;width:282px;max-width:82vw;background:var(--panel);border-inline-end:1px solid var(--line);padding:14px 10px;overflow-y:auto;animation:dr .18s ease}

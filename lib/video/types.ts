@@ -14,6 +14,14 @@ export interface VideoDetail extends Video {
   viewsText?: string;
 }
 
+export interface Comment {
+  id: string;
+  author: string;
+  text: string;
+  likesText?: string;
+  publishedText?: string;
+}
+
 // A source of videos. The app only talks to this interface, so new legal
 // sources can be added later without touching the UI.
 export interface VideoProvider {
@@ -21,5 +29,6 @@ export interface VideoProvider {
   search(query: string): Promise<Video[]>;
   video(id: string): Promise<VideoDetail | null>;
   related(id: string): Promise<Video[]>;
+  comments(videoId: string): Promise<Comment[]>;
   readonly playable: boolean;   // true when the embedded player can play its ids
 }
