@@ -16,6 +16,24 @@ function fmtDate(iso?: string): string | undefined {
   return `قبل ${Math.floor(days / 365)} سنة`;
 }
 
+function fmtViews(v?: string): string | undefined {
+  if (!v) return undefined;
+  const n = Number(v);
+  if (!isFinite(n)) return undefined;
+  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)} مليون مشاهدة`;
+  if (n >= 1_000) return `${Math.round(n / 1_000)} ألف مشاهدة`;
+  return `${n} مشاهدة`;
+}
+
+function parseDuration(iso?: string): string | undefined {
+  if (!iso) return undefined;
+  const m = iso.match(/PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/);
+  if (!m) return undefined;
+  const h = +(m[1] || 0), mi = +(m[2] || 0), s = +(m[3] || 0);
+  const p = (n: number) => String(n).padStart(2, "0");
+  return h ? `${h}:${p(mi)}:${p(s)}` : `${mi}:${p(s)}`;
+}
+
 // The signed-in user's own YouTube subscriptions (official OAuth, youtube.readonly).
 export async function fetchSubscriptions(accessToken: string): Promise<Channel[]> {
   const url =
@@ -110,7 +128,34 @@ export async function fetchSubscriptionFeed(accessToken: string): Promise<Video[
       seen.add(v.id);
       out.push({ id: v.id, title: v.title, channelTitle: v.channelTitle, channelThumbnail: v.channelThumbnail, thumbnail: v.thumbnail, publishedText: v.publishedText });
     }
-    return out.slice(0, 48);
+    const feed = out.slice(0, 48);
+
+    // 5) views + duration (one batched call per 50 videos)
+    const stats: Record<string, { views?: string; dur?: string }> = {};
+    for (let i = 0; i < feed.length; i += 50) {
+      try {
+        const ids = feed.slice(i, i + 50).map((v) => v.id).join(",");
+        const r = await fetch(
+          `https://www.googleapis.com/youtube/v3/videos?part=contentDetails,statistics&id=${ids}&maxResults=50`,
+          { headers: H, cache: "no-store" }
+        );
+        if (!r.ok) continue;
+        const d = await r.json();
+        for (const it of d.items || []) {
+          stats[it.id] = {
+            views: fmtViews(it.statistics?.viewCount),
+            dur: parseDuration(it.contentDetails?.duration),
+          };
+        }
+      } catch {
+        // keep going without stats for this batch
+      }
+    }
+    return feed.map((v) => ({
+      ...v,
+      viewsText: stats[v.id]?.views,
+      durationText: stats[v.id]?.dur,
+    }));
   } catch {
     return [];
   }
