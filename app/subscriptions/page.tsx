@@ -1,7 +1,8 @@
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
-import { fetchSubscriptions } from "@/lib/youtube-user";
+import { fetchSubscriptions, fetchSubscriptionFeed } from "@/lib/youtube-user";
 import SignInPrompt from "@/components/SignInPrompt";
+import VideoCard from "@/components/VideoCard";
 
 export const dynamic = "force-dynamic";
 
@@ -18,15 +19,17 @@ export default async function Subscriptions() {
     );
   }
 
-  const channels = await fetchSubscriptions(token);
+  const [channels, feed] = await Promise.all([
+    fetchSubscriptions(token),
+    fetchSubscriptionFeed(token),
+  ]);
 
   return (
     <>
-      <h1 className="ptitle">اشتراكاتك</h1>
-      {channels.length === 0 ? (
-        <p className="muted" style={{ padding: "16px 2px" }}>ما لقينا اشتراكات على هذا الحساب.</p>
-      ) : (
-        <div className="chans" style={{ flexWrap: "wrap" }}>
+      <h1 className="ptitle">الاشتراكات</h1>
+
+      {channels.length > 0 && (
+        <div className="chans">
           {channels.map((c) => (
             <div key={c.id} className="chan">
               <div className="ca">
@@ -36,6 +39,13 @@ export default async function Subscriptions() {
             </div>
           ))}
         </div>
+      )}
+
+      <div className="sec-h"><h2>الأحدث من قنواتك</h2></div>
+      {feed.length === 0 ? (
+        <p className="muted" style={{ padding: "16px 2px" }}>ما لقينا فيديوهات جديدة من اشتراكاتك.</p>
+      ) : (
+        <div className="grid">{feed.map((v) => <VideoCard key={v.id} v={v} />)}</div>
       )}
     </>
   );
