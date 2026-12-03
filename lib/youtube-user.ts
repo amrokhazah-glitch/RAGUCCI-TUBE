@@ -54,15 +54,20 @@ export async function fetchSubscriptionFeed(accessToken: string): Promise<Video[
       .filter(Boolean);
     if (!channelIds.length) return [];
 
-    // 2) channels -> "uploads" playlist ids (one batched call, up to 50)
+    // 2) channels -> "uploads" playlist ids + avatars (one batched call, up to 50)
     const chRes = await fetch(
-      `https://www.googleapis.com/youtube/v3/channels?part=contentDetails&id=${channelIds.slice(0, 50).join(",")}&maxResults=50`,
+      `https://www.googleapis.com/youtube/v3/channels?part=contentDetails,snippet&id=${channelIds.slice(0, 50).join(",")}&maxResults=50`,
       { headers: H, cache: "no-store" }
     );
     const chData = await chRes.json();
-    const uploads: string[] = (chData.items || [])
-      .map((c: any) => c.contentDetails?.relatedPlaylists?.uploads)
-      .filter(Boolean);
+    const uploads: string[] = [];
+    const avatar: Record<string, string> = {};
+    for (const c of chData.items || []) {
+      const up = c.contentDetails?.relatedPlaylists?.uploads;
+      if (up) uploads.push(up);
+      const t = c.snippet?.thumbnails || {};
+      avatar[c.id] = t.medium?.url || t.default?.url || "";
+    }
 
     // 3) recent uploads per channel (in parallel; cap channels to stay fast)
     const lists = await Promise.all(
@@ -89,6 +94,7 @@ export async function fetchSubscriptionFeed(accessToken: string): Promise<Video[
         id: sn.resourceId?.videoId as string,
         title: sn.title || "",
         channelTitle: sn.videoOwnerChannelTitle || sn.channelTitle || "",
+        channelThumbnail: avatar[sn.videoOwnerChannelId] || "",
         thumbnail: t.maxres?.url || t.high?.url || t.medium?.url || t.default?.url || "",
         publishedText: fmtDate(sn.publishedAt),
         ts: new Date(sn.publishedAt || 0).getTime(),
@@ -102,7 +108,7 @@ export async function fetchSubscriptionFeed(accessToken: string): Promise<Video[
     for (const v of merged) {
       if (seen.has(v.id)) continue;
       seen.add(v.id);
-      out.push({ id: v.id, title: v.title, channelTitle: v.channelTitle, thumbnail: v.thumbnail, publishedText: v.publishedText });
+      out.push({ id: v.id, title: v.title, channelTitle: v.channelTitle, channelThumbnail: v.channelThumbnail, thumbnail: v.thumbnail, publishedText: v.publishedText });
     }
     return out.slice(0, 48);
   } catch {

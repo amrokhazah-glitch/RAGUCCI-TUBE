@@ -4,6 +4,7 @@ export interface Video {
   channelTitle: string;
   channelId?: string;
   thumbnail: string;       // may be "" — the card then shows a RAGUCCI gradient
+  channelThumbnail?: string;
   durationText?: string;
   viewsText?: string;
   publishedText?: string;

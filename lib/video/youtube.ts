@@ -64,6 +64,23 @@ async function enrich(ids: string[]): Promise<Video[]> {
   return (data.items || []).map(mapFull);
 }
 
+// Add the real channel avatar to each video (one batched channels call per 50).
+async function withAvatars(videos: Video[]): Promise<Video[]> {
+  const ids = Array.from(new Set(videos.map((v) => v.channelId).filter(Boolean))) as string[];
+  if (!ids.length) return videos;
+  const map: Record<string, string> = {};
+  for (let i = 0; i < ids.length; i += 50) {
+    try {
+      const data = await get("channels", { part: "snippet", id: ids.slice(i, i + 50).join(",") });
+      for (const c of data.items || []) {
+        const t = c.snippet?.thumbnails || {};
+        map[c.id] = t.medium?.url || t.default?.url || "";
+      }
+    } catch {}
+  }
+  return videos.map((v) => ({ ...v, channelThumbnail: v.channelId ? map[v.channelId] : undefined }));
+}
+
 export const youtubeProvider: VideoProvider = {
   playable: true,
 
@@ -71,13 +88,13 @@ export const youtubeProvider: VideoProvider = {
     const params: Record<string, string> = { part: "snippet,contentDetails,statistics", chart: "mostPopular", maxResults: "24", regionCode: REGION };
     if (category && category !== "0") params.videoCategoryId = category;
     const data = await get("videos", params);
-    return (data.items || []).map(mapFull);
+    return withAvatars((data.items || []).map(mapFull));
   },
 
   async search(query: string) {
     const data = await get("search", { part: "snippet", type: "video", maxResults: "24", q: query });
     const ids = (data.items || []).map((i: any) => i.id?.videoId).filter(Boolean);
-    return enrich(ids);
+    return withAvatars(await enrich(ids));
   },
 
   async video(id: string) {
