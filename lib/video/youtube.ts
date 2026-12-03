@@ -1,0 +1,99 @@
+import type { Video, VideoDetail, VideoProvider } from "./types";
+
+const API = "https://www.googleapis.com/youtube/v3";
+const KEY = () => process.env.YOUTUBE_API_KEY || "";
+const REGION = process.env.YOUTUBE_REGION || "US";
+
+async function get(path: string, params: Record<string, string>): Promise<any> {
+  const q = new URLSearchParams({ ...params, key: KEY() }).toString();
+  const res = await fetch(`${API}/${path}?${q}`, { next: { revalidate: 600 } });
+  if (!res.ok) throw new Error(`YouTube API ${res.status}`);
+  return res.json();
+}
+
+function thumb(sn: any): string {
+  const t = sn?.thumbnails || {};
+  return t.maxres?.url || t.high?.url || t.medium?.url || t.default?.url || "";
+}
+
+function parseDuration(iso?: string): string | undefined {
+  if (!iso) return undefined;
+  const m = iso.match(/PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/);
+  if (!m) return undefined;
+  const h = +(m[1] || 0), mi = +(m[2] || 0), s = +(m[3] || 0);
+  const p = (n: number) => String(n).padStart(2, "0");
+  return h ? `${h}:${p(mi)}:${p(s)}` : `${mi}:${p(s)}`;
+}
+
+function fmtViews(v?: string): string | undefined {
+  if (!v) return undefined;
+  const n = Number(v);
+  if (!isFinite(n)) return undefined;
+  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)} مليون مشاهدة`;
+  if (n >= 1_000) return `${Math.round(n / 1_000)} ألف مشاهدة`;
+  return `${n} مشاهدة`;
+}
+
+function fmtDate(iso?: string): string | undefined {
+  if (!iso) return undefined;
+  const days = Math.floor((Date.now() - new Date(iso).getTime()) / 86_400_000);
+  if (days < 1) return "اليوم";
+  if (days < 7) return `قبل ${days} يوم`;
+  if (days < 30) return `قبل ${Math.floor(days / 7)} أسبوع`;
+  if (days < 365) return `قبل ${Math.floor(days / 30)} شهر`;
+  return `قبل ${Math.floor(days / 365)} سنة`;
+}
+
+function mapFull(item: any): Video {
+  const sn = item.snippet || {};
+  return {
+    id: typeof item.id === "string" ? item.id : item.id?.videoId,
+    title: sn.title || "",
+    channelTitle: sn.channelTitle || "",
+    channelId: sn.channelId,
+    thumbnail: thumb(sn),
+    durationText: parseDuration(item.contentDetails?.duration),
+    viewsText: fmtViews(item.statistics?.viewCount),
+    publishedText: fmtDate(sn.publishedAt),
+  };
+}
+
+async function enrich(ids: string[]): Promise<Video[]> {
+  if (!ids.length) return [];
+  const data = await get("videos", { part: "snippet,contentDetails,statistics", id: ids.join(",") });
+  return (data.items || []).map(mapFull);
+}
+
+export const youtubeProvider: VideoProvider = {
+  playable: true,
+
+  async trending(category?: string) {
+    const params: Record<string, string> = { part: "snippet,contentDetails,statistics", chart: "mostPopular", maxResults: "24", regionCode: REGION };
+    if (category && category !== "0") params.videoCategoryId = category;
+    const data = await get("videos", params);
+    return (data.items || []).map(mapFull);
+  },
+
+  async search(query: string) {
+    const data = await get("search", { part: "snippet", type: "video", maxResults: "24", q: query });
+    const ids = (data.items || []).map((i: any) => i.id?.videoId).filter(Boolean);
+    return enrich(ids);
+  },
+
+  async video(id: string) {
+    const data = await get("videos", { part: "snippet,contentDetails,statistics", id });
+    const item = (data.items || [])[0];
+    if (!item) return null;
+    const base = mapFull(item);
+    const detail: VideoDetail = { ...base, description: item.snippet?.description || "" };
+    return detail;
+  },
+
+  async related(id: string) {
+    const v = await this.video(id);
+    if (!v) return this.trending();
+    const words = v.title.split(/\s+/).slice(0, 4).join(" ");
+    const results = await this.search(words);
+    return results.filter((r) => r.id !== id).slice(0, 12);
+  },
+};
