@@ -36,8 +36,13 @@ function fmtViews(v?: string): string | undefined {
 
 function fmtDate(iso?: string): string | undefined {
   if (!iso) return undefined;
-  const days = Math.floor((Date.now() - new Date(iso).getTime()) / 86_400_000);
-  if (days < 1) return "اليوم";
+  const sec = Math.floor((Date.now() - new Date(iso).getTime()) / 1000);
+  const min = Math.floor(sec / 60);
+  if (min < 1) return "الآن";
+  if (min < 60) return `قبل ${min} دقيقة`;
+  const hrs = Math.floor(min / 60);
+  if (hrs < 24) return `قبل ${hrs} ساعة`;
+  const days = Math.floor(hrs / 24);
   if (days < 7) return `قبل ${days} يوم`;
   if (days < 30) return `قبل ${Math.floor(days / 7)} أسبوع`;
   if (days < 365) return `قبل ${Math.floor(days / 30)} شهر`;
