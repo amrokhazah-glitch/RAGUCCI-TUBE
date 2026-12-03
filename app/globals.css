@@ -158,10 +158,24 @@ button{font:inherit}
 .chan .ca{width:62px;height:62px;border-radius:50%;background:linear-gradient(135deg,var(--burg),var(--gold))}
 .chan .cnm{font-size:12px;color:var(--ivory);text-align:center;line-height:1.2}
 
+/* drawer (hamburger menu) */
+.drawer-wrap{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.5)}
+.drawer{position:absolute;top:0;bottom:0;inset-inline-start:0;width:282px;max-width:82vw;background:var(--panel);border-inline-end:1px solid var(--line);padding:14px 10px;overflow-y:auto;animation:dr .18s ease}
+@keyframes dr{from{opacity:.3;transform:scale(.98)}to{opacity:1;transform:none}}
+.drawer-h{display:flex;align-items:center;gap:9px;padding:6px 10px 14px;border-bottom:1px solid var(--line);margin-bottom:8px}
+.drawer-h .dot{width:30px;height:30px;border-radius:9px;background:linear-gradient(135deg,var(--burg),var(--gold));display:grid;place-items:center}
+.drawer-h .dot svg{width:15px;height:15px;fill:#fff;margin-inline-start:2px}
+.drawer-h b{font-size:18px;font-weight:800;color:var(--ivory)}
+.drawer-h b span{color:var(--gold)}
+.dnav{display:block;padding:12px 14px;border-radius:11px;color:var(--ivory);font-size:14.5px}
+.dnav:hover,.dnav:active{background:var(--panel2)}
+
 @media(max-width:1000px){ .side{display:none} .watch{grid-template-columns:1fr} }
 @media(max-width:760px){
-  .search{display:none}
+  .search{max-width:none;margin:0;padding:8px 12px}
+  .onlydesktop{display:none}
   .right .login span{display:none}
+  .brand b{font-size:15px}
   .bottom{display:flex}
   .main{padding:12px 14px 86px}
   .grid{grid-template-columns:1fr;gap:20px}
