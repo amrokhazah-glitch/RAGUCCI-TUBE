@@ -105,7 +105,7 @@ button{font:inherit}
 /* ---- custom YouTube-style player ---- */
 .ytp{position:relative;width:100%;aspect-ratio:16/9;background:#000;border-radius:var(--radius);overflow:hidden;user-select:none;-webkit-user-select:none}
 /* landscape fullscreen: rotate the whole player to fill the screen */
-.ytp.fs{position:fixed;top:50%;inset-inline-start:50%;width:100vh;height:100vw;transform:translate(-50%,-50%) rotate(90deg);transform-origin:center;z-index:9999;border-radius:0;aspect-ratio:auto;background:#000}
+.ytp.fs{position:fixed;top:50%;left:50%;right:auto;width:100vh;height:100vw;transform:translate(-50%,-50%) rotate(90deg);transform-origin:center;z-index:9999;border-radius:0;aspect-ratio:auto;background:#000}
 .ytp-frame{position:absolute;inset:0}
 .ytp-frame iframe,.ytp-mount{position:absolute;inset:0;width:100%;height:100%;border:0}
 .ytp-catch{position:absolute;inset:0;z-index:6}
