@@ -33,7 +33,7 @@ export default async function ChannelPage({
   const info = [channel.subsText, channel.videoCountText].filter(Boolean).join(" · ");
 
   return (
-    <div className="chan">
+    <div className="chanpage">
       {channel.banner ? (
         <div className="chan-banner">
           <img src={`${channel.banner}=w1280`} alt="" referrerPolicy="no-referrer" />
