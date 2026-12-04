@@ -23,6 +23,19 @@ export interface Comment {
   publishedText?: string;
 }
 
+export interface Channel {
+  id: string;
+  title: string;
+  avatar?: string;
+  banner?: string;
+  description?: string;
+  subsText?: string;
+  videoCountText?: string;
+  handle?: string;
+}
+
+export type ChannelSort = "date" | "viewCount";
+
 // A source of videos. The app only talks to this interface, so new legal
 // sources can be added later without touching the UI.
 export interface VideoProvider {
@@ -31,5 +44,7 @@ export interface VideoProvider {
   video(id: string): Promise<VideoDetail | null>;
   related(id: string): Promise<Video[]>;
   comments(videoId: string): Promise<Comment[]>;
+  channel(id: string): Promise<Channel | null>;
+  channelVideos(id: string, sort?: ChannelSort): Promise<Video[]>;
   readonly playable: boolean;   // true when the embedded player can play its ids
 }

@@ -1,4 +1,5 @@
 import { getProvider } from "@/lib/video/provider";
+import { shuffle } from "@/lib/video/youtube";
 import VideoCard from "@/components/VideoCard";
 import type { Video } from "@/lib/video/types";
 import { getServerSession } from "next-auth";
@@ -9,18 +10,36 @@ export const dynamic = "force-dynamic";
 
 const CHIPS = ["الكل", "موسيقى", "رياضة", "ألعاب", "أخبار", "أفلام", "تعليم", "بودكاست", "تقنية", "مباشر"];
 
+// A spread of YouTube categories so the home feed feels varied, like the real app.
+const CATEGORIES = ["10", "20", "17", "24", "25", "28", "22", "1", "26"];
+
+function dedupe(videos: Video[]): Video[] {
+  const seen = new Set<string>();
+  const out: Video[] = [];
+  for (const v of videos) {
+    if (!v.id || seen.has(v.id)) continue;
+    seen.add(v.id);
+    out.push(v);
+  }
+  return out;
+}
+
 export default async function Home() {
   const provider = getProvider();
   const session = await getServerSession(authOptions);
   const token = (session as unknown as { accessToken?: string })?.accessToken;
 
-  const [personal, trending] = await Promise.all([
+  // Two random categories each load → a fresh, shuffled mix every time.
+  const picked = shuffle(CATEGORIES).slice(0, 2);
+  const [personal, general, catA, catB] = await Promise.all([
     token ? fetchSubscriptionFeed(token).catch(() => []) : Promise.resolve<Video[]>([]),
     provider.trending().catch(() => [] as Video[]),
+    provider.trending(picked[0]).catch(() => [] as Video[]),
+    provider.trending(picked[1]).catch(() => [] as Video[]),
   ]);
 
-  const main = personal.length ? personal : trending;
-  const shorts = trending.slice(0, 10);
+  const main = shuffle(dedupe([...personal, ...general, ...catA, ...catB]));
+  const shorts = general.length ? general.slice(0, 10) : main.slice(0, 10);
 
   return (
     <>
@@ -41,13 +60,6 @@ export default async function Home() {
           </a>
         ))}
       </div>
-
-      {personal.length > 0 && (
-        <>
-          <div className="sec-h"><h2>الرائج الآن</h2></div>
-          <div className="grid">{trending.map((v) => <VideoCard key={"t" + v.id} v={v} />)}</div>
-        </>
-      )}
     </>
   );
 }

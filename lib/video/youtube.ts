@@ -1,4 +1,4 @@
-import type { Video, VideoDetail, VideoProvider, Comment } from "./types";
+import type { Video, VideoDetail, VideoProvider, Comment, Channel, ChannelSort } from "./types";
 
 const API = "https://www.googleapis.com/youtube/v3";
 const KEY = () => process.env.YOUTUBE_API_KEY || "";
@@ -32,6 +32,25 @@ function fmtViews(v?: string): string | undefined {
   if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)} مليون مشاهدة`;
   if (n >= 1_000) return `${Math.round(n / 1_000)} ألف مشاهدة`;
   return `${n} مشاهدة`;
+}
+
+function fmtCount(v?: string): string | undefined {
+  if (!v) return undefined;
+  const n = Number(v);
+  if (!isFinite(n)) return undefined;
+  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)} مليون`;
+  if (n >= 1_000) return `${Math.round(n / 1_000)} ألف`;
+  return `${n}`;
+}
+
+// Fisher–Yates shuffle (returns a new array; the input is not changed).
+export function shuffle<T>(arr: T[]): T[] {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j]!, a[i]!];
+  }
+  return a;
 }
 
 function fmtDate(iso?: string): string | undefined {
@@ -106,8 +125,8 @@ export const youtubeProvider: VideoProvider = {
     const data = await get("videos", { part: "snippet,contentDetails,statistics", id });
     const item = (data.items || [])[0];
     if (!item) return null;
-    const base = mapFull(item);
-    const detail: VideoDetail = { ...base, description: item.snippet?.description || "" };
+    const [base] = await withAvatars([mapFull(item)]);
+    const detail: VideoDetail = { ...base!, description: item.snippet?.description || "" };
     return detail;
   },
 
@@ -117,6 +136,35 @@ export const youtubeProvider: VideoProvider = {
     const words = v.title.split(/\s+/).slice(0, 4).join(" ");
     const results = await this.search(words);
     return results.filter((r) => r.id !== id).slice(0, 12);
+  },
+
+  async channel(id: string) {
+    const data = await get("channels", { part: "snippet,statistics,brandingSettings", id });
+    const c = (data.items || [])[0];
+    if (!c) return null;
+    const sn = c.snippet || {};
+    const t = sn.thumbnails || {};
+    const stats = c.statistics || {};
+    const subs = stats.hiddenSubscriberCount ? undefined : fmtCount(stats.subscriberCount);
+    const out: Channel = {
+      id: c.id,
+      title: sn.title || "",
+      avatar: t.high?.url || t.medium?.url || t.default?.url || "",
+      banner: c.brandingSettings?.image?.bannerExternalUrl || undefined,
+      description: sn.description || "",
+      subsText: subs ? `${subs} مشترك` : undefined,
+      videoCountText: stats.videoCount ? `${fmtCount(stats.videoCount)} فيديو` : undefined,
+      handle: sn.customUrl || undefined,
+    };
+    return out;
+  },
+
+  async channelVideos(id: string, sort: ChannelSort = "date") {
+    const data = await get("search", {
+      part: "snippet", type: "video", channelId: id, order: sort, maxResults: "30",
+    });
+    const ids = (data.items || []).map((i: any) => i.id?.videoId).filter(Boolean);
+    return withAvatars(await enrich(ids));
   },
 
   async comments(videoId: string) {

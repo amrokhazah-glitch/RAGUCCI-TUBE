@@ -3,22 +3,32 @@ import type { Video } from "@/lib/video/types";
 
 export default function VideoCard({ v }: { v: Video }) {
   const sub = [v.viewsText, v.publishedText].filter(Boolean).join(" · ");
+  const chHref = v.channelId ? `/channel/${v.channelId}` : undefined;
   return (
-    <Link className="card" href={`/watch/${v.id}`}>
-      <div className="thumb">
+    <div className="card">
+      <Link className="thumb" href={`/watch/${v.id}`}>
         {v.thumbnail ? <img src={v.thumbnail} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" /> : null}
         {v.durationText ? <span className="dur">{v.durationText}</span> : null}
-      </div>
+      </Link>
       <div className="meta">
-        <div className="avatar">
-          {v.channelThumbnail ? <img src={v.channelThumbnail} alt="" loading="lazy" referrerPolicy="no-referrer" /> : null}
-        </div>
+        {chHref ? (
+          <Link className="avatar" href={chHref} aria-label={v.channelTitle}>
+            {v.channelThumbnail ? <img src={v.channelThumbnail} alt="" loading="lazy" referrerPolicy="no-referrer" /> : null}
+          </Link>
+        ) : (
+          <div className="avatar">
+            {v.channelThumbnail ? <img src={v.channelThumbnail} alt="" loading="lazy" referrerPolicy="no-referrer" /> : null}
+          </div>
+        )}
         <div className="mt">
-          <div className="t">{v.title}</div>
-          <div className="c"><span>{v.channelTitle}</span>{sub ? ` · ${sub}` : ""}</div>
+          <Link className="t" href={`/watch/${v.id}`}>{v.title}</Link>
+          <div className="c">
+            {chHref ? <Link href={chHref}>{v.channelTitle}</Link> : <span>{v.channelTitle}</span>}
+            {sub ? ` · ${sub}` : ""}
+          </div>
         </div>
         <span className="opts" aria-hidden="true">⋮</span>
       </div>
-    </Link>
+    </div>
   );
 }

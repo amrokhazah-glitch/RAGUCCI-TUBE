@@ -45,10 +45,19 @@ export default async function Watch({ params }: { params: { id: string } }) {
           ))}
         </div>
 
-        <div className="chrow">
-          <div className="avatar" />
-          <div><div className="cn">{v.channelTitle}</div></div>
-        </div>
+        {v.channelId ? (
+          <a className="chrow" href={`/channel/${v.channelId}`}>
+            <div className="avatar">
+              {v.channelThumbnail ? <img src={v.channelThumbnail} alt="" referrerPolicy="no-referrer" /> : null}
+            </div>
+            <div><div className="cn">{v.channelTitle}</div></div>
+          </a>
+        ) : (
+          <div className="chrow">
+            <div className="avatar" />
+            <div><div className="cn">{v.channelTitle}</div></div>
+          </div>
+        )}
 
         <div className="desc">{v.description || "لا يوجد وصف."}</div>
 

@@ -1,4 +1,4 @@
-import type { Video, VideoDetail, VideoProvider, Comment } from "./types";
+import type { Video, VideoDetail, VideoProvider, Comment, Channel } from "./types";
 
 const COMMENTS = [
   "فيديو رائع! استمر 🔥",
@@ -48,6 +48,16 @@ export const mockProvider: VideoProvider = {
   async trending() { return list(16); },
   async search() { return list(16, 5); },
   async related() { return list(10, 9); },
+  async channel(id): Promise<Channel> {
+    return {
+      id,
+      title: pick(CHAN, 0),
+      description: "قناة تجريبية لعرض شكل RAGUCCI TUBE. تظهر القنوات الحقيقية بعد ربط مصدر الفيديو الرسمي.",
+      subsText: "1.2 مليون مشترك",
+      videoCountText: "320 فيديو",
+    };
+  },
+  async channelVideos() { return list(12, 3); },
   async video(id) {
     const base = make(1);
     const detail: VideoDetail = { ...base, id, description: "هذا محتوى تجريبي لعرض شكل RAGUCCI TUBE. تظهر الفيديوهات الحقيقية بعد ربط مصدر الفيديو الرسمي." };
