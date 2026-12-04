@@ -1,6 +1,7 @@
 import { getProvider } from "@/lib/video/provider";
 import type { Video } from "@/lib/video/types";
 import WatchActions from "@/components/WatchActions";
+import Player from "@/components/Player";
 
 export default async function Watch({ params }: { params: { id: string } }) {
   const provider = getProvider();
@@ -15,18 +16,13 @@ export default async function Watch({ params }: { params: { id: string } }) {
   return (
     <div className="watch">
       <div>
-        <div className="player">
-          {provider.playable ? (
-            <iframe
-              src={`https://www.youtube.com/embed/${v.id}`}
-              title={v.title}
-              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-              allowFullScreen
-            />
-          ) : (
+        {provider.playable ? (
+          <Player videoId={v.id} nextId={related[0]?.id} />
+        ) : (
+          <div className="player">
             <div className="placeholder">المشغّل يشتغل بعد ربط مصدر الفيديو الرسمي (YouTube API).</div>
-          )}
-        </div>
+          </div>
+        )}
 
         <h1 className="wtitle">{v.title}</h1>
         <div className="wmeta">{sub}</div>
