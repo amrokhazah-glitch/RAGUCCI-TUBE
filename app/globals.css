@@ -58,7 +58,7 @@ button{font:inherit}
 .main{flex:1;min-width:0;padding:16px 18px 90px}
 .chips{display:flex;gap:9px;overflow-x:auto;padding-bottom:12px;margin-bottom:6px;scrollbar-width:none}
 .chips::-webkit-scrollbar{display:none}
-.chip{flex:0 0 auto;padding:8px 15px;border-radius:999px;background:var(--panel);border:1px solid var(--line);color:var(--ivory);font-size:13.5px;cursor:pointer;white-space:nowrap}
+.chip{flex:0 0 auto;display:inline-flex;align-items:center;padding:8px 15px;border-radius:999px;background:var(--panel);border:1px solid var(--line);color:var(--ivory);font-size:13.5px;cursor:pointer;white-space:nowrap;text-decoration:none}
 .chip.on{background:var(--gold);color:#201a12;border-color:var(--gold);font-weight:700}
 
 .sec-h{display:flex;align-items:center;gap:10px;margin:18px 2px 12px}
