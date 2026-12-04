@@ -53,7 +53,6 @@ export default function Player({ videoId, nextId, prevId, poster }: { videoId: s
   const hideTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const [ready, setReady] = useState(false);
-  const [started, setStarted] = useState(false);
   const [playing, setPlaying] = useState(false);
   const [cur, setCur] = useState(0);
   const [dur, setDur] = useState(0);
@@ -76,19 +75,19 @@ export default function Player({ videoId, nextId, prevId, poster }: { videoId: s
         videoId,
         playerVars: {
           controls: 0, modestbranding: 1, rel: 0, playsinline: 1, fs: 0,
-          iv_load_policy: 3, disablekb: 1,
+          iv_load_policy: 3, disablekb: 1, autoplay: 1,
         },
         events: {
           onReady: (e: any) => {
             setReady(true);
             setDur(e.target.getDuration() || 0);
             try { setQualities(e.target.getAvailableQualityLevels?.() || []); } catch {}
+            try { e.target.playVideo?.(); } catch {}
           },
           onStateChange: (e: any) => {
             const YTP = window.YT.PlayerState;
             setPlaying(e.data === YTP.PLAYING);
             if (e.data === YTP.PLAYING) {
-              setStarted(true);
               setDur(e.target.getDuration() || 0);
               try { setQuality(e.target.getPlaybackQuality?.() || "auto"); } catch {}
             }
@@ -171,18 +170,15 @@ export default function Player({ videoId, nextId, prevId, poster }: { videoId: s
       {/* catches taps so YouTube's own chrome never activates */}
       <div className="ytp-catch" onClick={() => { if (locked) return; show ? setShow(false) : reveal(); }} />
 
-      {/* our own poster before first play — hides YouTube's pre-play chrome */}
-      {!started && (
-        <button
-          className="ytp-poster"
+      {/* opaque cover whenever the video isn't actively playing — keeps YouTube's
+          own thumbnail / play button / title / end-screen fully hidden so only
+          our player is ever visible */}
+      {!playing && !locked && (
+        <div
+          className="ytp-cover"
           style={poster ? { backgroundImage: `url(${poster})` } : undefined}
           onClick={() => { playerRef.current?.playVideo?.(); reveal(); }}
-          aria-label="تشغيل"
-        >
-          <span className="ytp-poster-play">
-            <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z" /></svg>
-          </span>
-        </button>
+        />
       )}
 
       {/* loading / tap-to-start veil */}
