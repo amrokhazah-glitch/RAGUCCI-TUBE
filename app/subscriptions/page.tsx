@@ -24,6 +24,10 @@ export default async function Subscriptions() {
     fetchSubscriptionFeed(token),
   ]);
 
+  const isShort = (sec?: number) => sec != null && sec > 0 && sec <= 60;
+  const shorts = feed.filter((v) => isShort(v.durationSec)).slice(0, 12);
+  const videos = feed.filter((v) => !isShort(v.durationSec));
+
   return (
     <>
       <h1 className="ptitle">الاشتراكات</h1>
@@ -41,11 +45,26 @@ export default async function Subscriptions() {
         </div>
       )}
 
+      {shorts.length > 0 && (
+        <>
+          <div className="sec-h"><h2>شورتس من اشتراكاتك</h2><span className="tag">قصيرة</span></div>
+          <div className="shorts">
+            {shorts.map((v) => (
+              <a key={"s" + v.id} className="short" href={`/watch/${v.id}`}>
+                <div className="sv">{v.thumbnail ? <img src={v.thumbnail} alt="" loading="lazy" referrerPolicy="no-referrer" /> : null}</div>
+                <div className="st">{v.title}</div>
+                <div className="sc">{v.channelTitle}</div>
+              </a>
+            ))}
+          </div>
+        </>
+      )}
+
       <div className="sec-h"><h2>الأحدث من قنواتك</h2></div>
-      {feed.length === 0 ? (
+      {videos.length === 0 ? (
         <p className="muted" style={{ padding: "16px 2px" }}>ما لقينا فيديوهات جديدة من اشتراكاتك.</p>
       ) : (
-        <div className="grid">{feed.map((v) => <VideoCard key={v.id} v={v} />)}</div>
+        <div className="grid">{videos.map((v) => <VideoCard key={v.id} v={v} />)}</div>
       )}
     </>
   );

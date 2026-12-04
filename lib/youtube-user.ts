@@ -39,6 +39,13 @@ function parseDuration(iso?: string): string | undefined {
   return h ? `${h}:${p(mi)}:${p(s)}` : `${mi}:${p(s)}`;
 }
 
+function durationSeconds(iso?: string): number | undefined {
+  if (!iso) return undefined;
+  const m = iso.match(/PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/);
+  if (!m) return undefined;
+  return (+(m[1] || 0)) * 3600 + (+(m[2] || 0)) * 60 + (+(m[3] || 0));
+}
+
 // The signed-in user's own YouTube subscriptions (official OAuth, youtube.readonly).
 export async function fetchSubscriptions(accessToken: string): Promise<Channel[]> {
   const url =
@@ -137,7 +144,7 @@ export async function fetchSubscriptionFeed(accessToken: string): Promise<Video[
     const feed = out.slice(0, 48);
 
     // 5) views + duration (one batched call per 50 videos)
-    const stats: Record<string, { views?: string; dur?: string }> = {};
+    const stats: Record<string, { views?: string; dur?: string; sec?: number }> = {};
     for (let i = 0; i < feed.length; i += 50) {
       try {
         const ids = feed.slice(i, i + 50).map((v) => v.id).join(",");
@@ -151,6 +158,7 @@ export async function fetchSubscriptionFeed(accessToken: string): Promise<Video[
           stats[it.id] = {
             views: fmtViews(it.statistics?.viewCount),
             dur: parseDuration(it.contentDetails?.duration),
+            sec: durationSeconds(it.contentDetails?.duration),
           };
         }
       } catch {
@@ -161,6 +169,7 @@ export async function fetchSubscriptionFeed(accessToken: string): Promise<Video[
       ...v,
       viewsText: stats[v.id]?.views,
       durationText: stats[v.id]?.dur,
+      durationSec: stats[v.id]?.sec,
     }));
   } catch {
     return [];
