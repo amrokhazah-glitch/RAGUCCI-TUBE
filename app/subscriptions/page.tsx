@@ -24,7 +24,8 @@ export default async function Subscriptions() {
     fetchSubscriptionFeed(token),
   ]);
 
-  const isShort = (sec?: number) => sec != null && sec > 0 && sec <= 60;
+  // YouTube Shorts can now run up to 3 minutes, so split anything <= 180s out.
+  const isShort = (sec?: number) => sec != null && sec > 0 && sec <= 180;
   const shorts = feed.filter((v) => isShort(v.durationSec)).slice(0, 12);
   const videos = feed.filter((v) => !isShort(v.durationSec));
 
