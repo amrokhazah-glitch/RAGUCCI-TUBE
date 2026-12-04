@@ -20,7 +20,7 @@ export default async function Watch({ params }: { params: { id: string } }) {
   return (
     <div className="watch">
       {provider.playable ? (
-        <Player videoId={v.id} nextId={suggested[0]?.id} />
+        <Player videoId={v.id} nextId={suggested[0]?.id} poster={v.thumbnail} />
       ) : (
         <div className="player">
           <div className="placeholder">المشغّل يشتغل بعد ربط مصدر الفيديو الرسمي (YouTube API).</div>

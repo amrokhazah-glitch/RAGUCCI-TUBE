@@ -27,13 +27,13 @@ export default function TopBar() {
           <svg className="ic" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z" /></svg>
         </button>
         <Link className="brand" href="/">
-          <span className="dot"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z" /></svg></span>
+          <img className="brand-logo" src="/logo.png" alt="RAGUCCI TUBE" />
           <b>RAGUCCI <span>TUBE</span></b>
         </Link>
-        <form className="search" action="/results">
-          <svg viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27a6.5 6.5 0 10-.7.7l.27.28v.79l5 4.99L20.49 19zm-6 0A4.5 4.5 0 1114 9.5 4.5 4.5 0 019.5 14z" /></svg>
-          <input name="q" placeholder="ابحث في RAGUCCI TUBE" autoComplete="off" />
-        </form>
+        <div className="top-spacer" />
+        <Link className="icbtn" href="/search" aria-label="بحث">
+          <svg className="ic" viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27a6.5 6.5 0 10-.7.7l.27.28v.79l5 4.99L20.49 19zm-6 0A4.5 4.5 0 1114 9.5 4.5 4.5 0 019.5 14z" /></svg>
+        </Link>
         <div className="right">
           <Link className="icbtn bell onlydesktop" href="/notifications" aria-label="الإشعارات">
             <span className="pip" />
@@ -59,7 +59,7 @@ export default function TopBar() {
         <div className="drawer-wrap" onClick={() => setOpen(false)}>
           <aside className="drawer" onClick={(e) => e.stopPropagation()}>
             <div className="drawer-h">
-              <span className="dot"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z" /></svg></span>
+              <img className="brand-logo" src="/logo.png" alt="RAGUCCI TUBE" />
               <b>RAGUCCI <span>TUBE</span></b>
             </div>
             {NAV.map((n, i) => (

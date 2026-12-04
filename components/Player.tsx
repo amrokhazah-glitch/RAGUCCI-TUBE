@@ -46,13 +46,14 @@ const QLABEL: Record<string, string> = {
 
 type Sheet = null | "main" | "speed" | "quality";
 
-export default function Player({ videoId, nextId, prevId }: { videoId: string; nextId?: string; prevId?: string }) {
+export default function Player({ videoId, nextId, prevId, poster }: { videoId: string; nextId?: string; prevId?: string; poster?: string }) {
   const router = useRouter();
   const mountRef = useRef<HTMLDivElement>(null);
   const playerRef = useRef<any>(null);
   const hideTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const [ready, setReady] = useState(false);
+  const [started, setStarted] = useState(false);
   const [playing, setPlaying] = useState(false);
   const [cur, setCur] = useState(0);
   const [dur, setDur] = useState(0);
@@ -87,6 +88,7 @@ export default function Player({ videoId, nextId, prevId }: { videoId: string; n
             const YTP = window.YT.PlayerState;
             setPlaying(e.data === YTP.PLAYING);
             if (e.data === YTP.PLAYING) {
+              setStarted(true);
               setDur(e.target.getDuration() || 0);
               try { setQuality(e.target.getPlaybackQuality?.() || "auto"); } catch {}
             }
@@ -168,6 +170,20 @@ export default function Player({ videoId, nextId, prevId }: { videoId: string; n
 
       {/* catches taps so YouTube's own chrome never activates */}
       <div className="ytp-catch" onClick={() => { if (locked) return; show ? setShow(false) : reveal(); }} />
+
+      {/* our own poster before first play — hides YouTube's pre-play chrome */}
+      {!started && (
+        <button
+          className="ytp-poster"
+          style={poster ? { backgroundImage: `url(${poster})` } : undefined}
+          onClick={() => { playerRef.current?.playVideo?.(); reveal(); }}
+          aria-label="تشغيل"
+        >
+          <span className="ytp-poster-play">
+            <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z" /></svg>
+          </span>
+        </button>
+      )}
 
       {/* loading / tap-to-start veil */}
       {!ready && <div className="ytp-load"><span /></div>}
