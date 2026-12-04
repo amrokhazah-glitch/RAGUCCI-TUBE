@@ -16,6 +16,13 @@ function thumb(sn: any): string {
   return t.maxres?.url || t.high?.url || t.medium?.url || t.default?.url || "";
 }
 
+function durationToSec(iso?: string): number | undefined {
+  if (!iso) return undefined;
+  const m = iso.match(/PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/);
+  if (!m) return undefined;
+  return +(m[1] || 0) * 3600 + +(m[2] || 0) * 60 + +(m[3] || 0);
+}
+
 function parseDuration(iso?: string): string | undefined {
   if (!iso) return undefined;
   const m = iso.match(/PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/);
@@ -77,6 +84,7 @@ function mapFull(item: any): Video {
     channelId: sn.channelId,
     thumbnail: thumb(sn),
     durationText: parseDuration(item.contentDetails?.duration),
+    durationSec: durationToSec(item.contentDetails?.duration),
     viewsText: fmtViews(item.statistics?.viewCount),
     publishedText: fmtDate(sn.publishedAt),
   };
@@ -135,7 +143,11 @@ export const youtubeProvider: VideoProvider = {
     if (!v) return this.trending();
     const words = v.title.split(/\s+/).slice(0, 4).join(" ");
     const results = await this.search(words);
-    return results.filter((r) => r.id !== id).slice(0, 12);
+    // drop the current video and any Shorts (<= 3 min) so suggestions stay regular videos
+    return results
+      .filter((r) => r.id !== id)
+      .filter((r) => r.durationSec == null || r.durationSec > 180)
+      .slice(0, 12);
   },
 
   async channel(id: string) {

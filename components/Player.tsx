@@ -39,15 +39,12 @@ function fmt(t: number): string {
 }
 
 const SPEEDS = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
-const QLABEL: Record<string, string> = {
-  hd2160: "2160p", hd1440: "1440p", hd1080: "1080p", hd720: "720p",
-  large: "480p", medium: "360p", small: "240p", tiny: "144p", auto: "تلقائي",
-};
 
-type Sheet = null | "main" | "speed" | "quality";
+type Sheet = null | "main" | "speed";
 
 export default function Player({ videoId, nextId, prevId, poster }: { videoId: string; nextId?: string; prevId?: string; poster?: string }) {
   const router = useRouter();
+  const rootRef = useRef<HTMLDivElement>(null);
   const mountRef = useRef<HTMLDivElement>(null);
   const playerRef = useRef<any>(null);
   const hideTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -59,11 +56,11 @@ export default function Player({ videoId, nextId, prevId, poster }: { videoId: s
   const [show, setShow] = useState(true);
   const [locked, setLocked] = useState(false);
   const [fs, setFs] = useState(false);
+  const [nativeFs, setNativeFs] = useState(false);
+  const [muted, setMuted] = useState(true);
   const [sheet, setSheet] = useState<Sheet>(null);
   const [speed, setSpeed] = useState(1);
   const [cc, setCc] = useState(false);
-  const [quality, setQuality] = useState("auto");
-  const [qualities, setQualities] = useState<string[]>([]);
   const [toast, setToast] = useState<string | null>(null);
 
   // create the player
@@ -74,24 +71,22 @@ export default function Player({ videoId, nextId, prevId, poster }: { videoId: s
       playerRef.current = new YT.Player(mountRef.current, {
         videoId,
         playerVars: {
+          // mute:1 lets the video autoplay on phones (iOS blocks autoplay with
+          // sound); the first tap un-mutes it.
           controls: 0, modestbranding: 1, rel: 0, playsinline: 1, fs: 0,
-          iv_load_policy: 3, disablekb: 1, autoplay: 1, cc_load_policy: 0,
+          iv_load_policy: 3, disablekb: 1, autoplay: 1, mute: 1, cc_load_policy: 0,
         },
         events: {
           onReady: (e: any) => {
             setReady(true);
             setDur(e.target.getDuration() || 0);
-            try { setQualities(e.target.getAvailableQualityLevels?.() || []); } catch {}
             try { e.target.unloadModule?.("captions"); e.target.unloadModule?.("cc"); } catch {}
-            try { e.target.playVideo?.(); } catch {}
+            try { e.target.mute?.(); e.target.playVideo?.(); } catch {}
           },
           onStateChange: (e: any) => {
             const YTP = window.YT.PlayerState;
             setPlaying(e.data === YTP.PLAYING);
-            if (e.data === YTP.PLAYING) {
-              setDur(e.target.getDuration() || 0);
-              try { setQuality(e.target.getPlaybackQuality?.() || "auto"); } catch {}
-            }
+            if (e.data === YTP.PLAYING) setDur(e.target.getDuration() || 0);
             if (e.data === YTP.ENDED && nextId) router.push(`/watch/${nextId}`);
           },
         },
@@ -103,6 +98,15 @@ export default function Player({ videoId, nextId, prevId, poster }: { videoId: s
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [videoId]);
+
+  // keep our fullscreen flag in sync if the user leaves native fullscreen
+  useEffect(() => {
+    const onFsChange = () => {
+      if (!document.fullscreenElement) { setNativeFs(false); setFs(false); }
+    };
+    document.addEventListener("fullscreenchange", onFsChange);
+    return () => document.removeEventListener("fullscreenchange", onFsChange);
+  }, []);
 
   // poll current time
   useEffect(() => {
@@ -134,8 +138,15 @@ export default function Player({ videoId, nextId, prevId, poster }: { videoId: s
 
   useEffect(() => { if (playing) armHide(); else { if (hideTimer.current) clearTimeout(hideTimer.current); setShow(true); } }, [playing, armHide]);
 
+  const unmute = () => {
+    const p = playerRef.current; if (!p) return;
+    try { p.unMute?.(); p.setVolume?.(100); p.playVideo?.(); } catch {}
+    setMuted(false);
+  };
+
   const togglePlay = () => {
     const p = playerRef.current; if (!p) return;
+    if (muted) { unmute(); reveal(); return; }
     if (playing) p.pauseVideo(); else p.playVideo();
     reveal();
   };
@@ -143,12 +154,6 @@ export default function Player({ videoId, nextId, prevId, poster }: { videoId: s
   const seek = (v: number) => { playerRef.current?.seekTo(v, true); setCur(v); reveal(); };
 
   const setRate = (r: number) => { try { playerRef.current?.setPlaybackRate(r); } catch {}; setSpeed(r); setSheet(null); };
-
-  const setQ = (q: string) => {
-    try { playerRef.current?.setPlaybackQuality(q); } catch {}
-    setQuality(q); setSheet(null);
-    flashToast("يوتيوب بيضبط الجودة تلقائياً حسب النت");
-  };
 
   const toggleCc = () => {
     const p = playerRef.current; if (!p) return;
@@ -162,14 +167,33 @@ export default function Player({ videoId, nextId, prevId, poster }: { videoId: s
     setCc(!cc); reveal();
   };
 
-  const toggleFs = () => { setFs(!fs); reveal(); };
+  const toggleFs = async () => {
+    reveal();
+    if (fs) {
+      // leaving fullscreen
+      try { if (document.fullscreenElement) await document.exitFullscreen(); } catch {}
+      try { (screen.orientation as any)?.unlock?.(); } catch {}
+      setNativeFs(false); setFs(false);
+      return;
+    }
+    // entering: prefer real fullscreen (Android/desktop); iOS falls back to the
+    // CSS rotate trick since it can't fullscreen a non-video element.
+    const el = rootRef.current as any;
+    let native = false;
+    try {
+      if (el?.requestFullscreen) { await el.requestFullscreen(); native = !!document.fullscreenElement; }
+    } catch {}
+    try { await (screen.orientation as any)?.lock?.("landscape"); } catch {}
+    setNativeFs(native);
+    setFs(true);
+  };
 
   return (
-    <div className={"ytp" + (fs ? " fs" : "")}>
+    <div ref={rootRef} className={"ytp" + (fs ? (nativeFs ? " fsnat" : " fs") : "")}>
       <div className="ytp-frame"><div ref={mountRef} className="ytp-mount" /></div>
 
-      {/* catches taps so YouTube's own chrome never activates */}
-      <div className="ytp-catch" onClick={() => { if (locked) return; show ? setShow(false) : reveal(); }} />
+      {/* catches taps so YouTube's own chrome never activates; first tap un-mutes */}
+      <div className="ytp-catch" onClick={() => { if (locked) return; if (muted) { unmute(); reveal(); return; } show ? setShow(false) : reveal(); }} />
 
       {/* opaque cover whenever the video isn't actively playing — keeps YouTube's
           own thumbnail / play button / title / end-screen fully hidden so only
@@ -178,8 +202,16 @@ export default function Player({ videoId, nextId, prevId, poster }: { videoId: s
         <div
           className="ytp-cover"
           style={poster ? { backgroundImage: `url(${poster})` } : undefined}
-          onClick={() => { playerRef.current?.playVideo?.(); reveal(); }}
+          onClick={() => { if (muted) unmute(); else playerRef.current?.playVideo?.(); reveal(); }}
         />
+      )}
+
+      {/* muted badge — invites one tap to turn the sound on */}
+      {muted && playing && !locked && (
+        <button className="ytp-muted" onClick={(e) => { e.stopPropagation(); unmute(); }} aria-label="تشغيل الصوت">
+          <svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 5V4L8 9H4zm11.5 3a3.5 3.5 0 00-2-3.15v6.3A3.5 3.5 0 0015.5 12z" /><path d="M3 3l18 18" stroke="currentColor" strokeWidth="2" fill="none" strokeLinecap="round" /></svg>
+          <span>اضغط للصوت</span>
+        </button>
       )}
 
       {/* loading / tap-to-start veil */}
@@ -264,10 +296,6 @@ export default function Player({ videoId, nextId, prevId, poster }: { videoId: s
           <div className="ytp-sheet" onClick={(e) => e.stopPropagation()}>
             {sheet === "main" && (
               <>
-                <button className="ytp-row" onClick={() => setSheet("quality")}>
-                  <span className="ri"><svg viewBox="0 0 24 24"><path d="M3 17h4v-7H3v7zm7 0h4V5h-4v12zm7 0h4v-4h-4v4z" /></svg></span>
-                  <span className="rt">الجودة</span><span className="rv">{QLABEL[quality] || "تلقائي"} ›</span>
-                </button>
                 <button className="ytp-row" onClick={() => setSheet("speed")}>
                   <span className="ri"><svg viewBox="0 0 24 24"><path d="M12 4a8 8 0 108 8h-2a6 6 0 11-6-6V4z" /><path d="M11 8h2v5h-2z" /></svg></span>
                   <span className="rt">سرعة التشغيل</span><span className="rv">{speed === 1 ? "عادية" : speed + "×"} ›</span>
@@ -288,16 +316,6 @@ export default function Player({ videoId, nextId, prevId, poster }: { videoId: s
                 {SPEEDS.map((r) => (
                   <button key={r} className={"ytp-row" + (r === speed ? " sel" : "")} onClick={() => setRate(r)}>
                     <span className="rt">{r === 1 ? "عادية" : r + "×"}</span>{r === speed ? <span className="rv">✓</span> : null}
-                  </button>
-                ))}
-              </>
-            )}
-            {sheet === "quality" && (
-              <>
-                <div className="ytp-sheet-h" onClick={() => setSheet("main")}>‹ الجودة</div>
-                {(qualities.length ? qualities : ["auto"]).map((q) => (
-                  <button key={q} className={"ytp-row" + (q === quality ? " sel" : "")} onClick={() => setQ(q)}>
-                    <span className="rt">{QLABEL[q] || q}</span>{q === quality ? <span className="rv">✓</span> : null}
                   </button>
                 ))}
               </>
