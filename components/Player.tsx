@@ -75,13 +75,14 @@ export default function Player({ videoId, nextId, prevId, poster }: { videoId: s
         videoId,
         playerVars: {
           controls: 0, modestbranding: 1, rel: 0, playsinline: 1, fs: 0,
-          iv_load_policy: 3, disablekb: 1, autoplay: 1,
+          iv_load_policy: 3, disablekb: 1, autoplay: 1, cc_load_policy: 0,
         },
         events: {
           onReady: (e: any) => {
             setReady(true);
             setDur(e.target.getDuration() || 0);
             try { setQualities(e.target.getAvailableQualityLevels?.() || []); } catch {}
+            try { e.target.unloadModule?.("captions"); e.target.unloadModule?.("cc"); } catch {}
             try { e.target.playVideo?.(); } catch {}
           },
           onStateChange: (e: any) => {
