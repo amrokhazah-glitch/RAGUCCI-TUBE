@@ -117,6 +117,7 @@ export async function fetchSubscriptionFeed(accessToken: string): Promise<Video[
         id: sn.resourceId?.videoId as string,
         title: sn.title || "",
         channelTitle: sn.videoOwnerChannelTitle || sn.channelTitle || "",
+        channelId: sn.videoOwnerChannelId as string | undefined,
         channelThumbnail: avatar[sn.videoOwnerChannelId] || "",
         thumbnail: t.maxres?.url || t.high?.url || t.medium?.url || t.default?.url || "",
         publishedText: fmtDate(sn.publishedAt),
@@ -131,7 +132,7 @@ export async function fetchSubscriptionFeed(accessToken: string): Promise<Video[
     for (const v of merged) {
       if (seen.has(v.id)) continue;
       seen.add(v.id);
-      out.push({ id: v.id, title: v.title, channelTitle: v.channelTitle, channelThumbnail: v.channelThumbnail, thumbnail: v.thumbnail, publishedText: v.publishedText });
+      out.push({ id: v.id, title: v.title, channelTitle: v.channelTitle, channelId: v.channelId, channelThumbnail: v.channelThumbnail, thumbnail: v.thumbnail, publishedText: v.publishedText });
     }
     const feed = out.slice(0, 48);
 

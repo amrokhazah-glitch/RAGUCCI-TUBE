@@ -214,6 +214,10 @@ button{font:inherit}
 .chan-sub{color:var(--muted);font-size:13.5px;margin-top:4px}
 .chan-desc{color:var(--muted);font-size:13.5px;margin-top:8px;line-height:1.6;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .chan-subscribe{margin-top:12px;padding:9px 20px;border-radius:999px;background:linear-gradient(135deg,var(--burg),var(--gold));color:#fff;font-weight:700;font-size:14px;border:0;cursor:pointer}
+.chan-subscribe.subbed{background:var(--panel2);color:var(--ivory);border:1px solid var(--line)}
+.chan-subscribe:disabled{opacity:.6}
+.act.on{color:var(--gold);border-color:var(--gold)}
+.act.on svg{fill:var(--gold)}
 .chan-tabs{display:flex;gap:9px;margin-bottom:16px;border-bottom:1px solid var(--line);padding-bottom:14px}
 
 @media(max-width:1000px){ .side{display:none} .watch{grid-template-columns:1fr} }

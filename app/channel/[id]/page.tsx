@@ -1,5 +1,6 @@
 import { getProvider } from "@/lib/video/provider";
 import VideoCard from "@/components/VideoCard";
+import SubscribeButton from "@/components/SubscribeButton";
 import type { Video, Channel, ChannelSort } from "@/lib/video/types";
 
 export const dynamic = "force-dynamic";
@@ -49,7 +50,7 @@ export default async function ChannelPage({
           {channel.handle ? <div className="chan-handle">{channel.handle}</div> : null}
           {info ? <div className="chan-sub">{info}</div> : null}
           {channel.description ? <p className="chan-desc">{channel.description}</p> : null}
-          <button className="chan-subscribe">اشتراك</button>
+          <SubscribeButton channelId={params.id} />
         </div>
       </div>
 

@@ -1,8 +1,9 @@
 import type { NextAuthOptions } from "next-auth";
 import GoogleProvider from "next-auth/providers/google";
 
-// Google sign-in with the YouTube read-only scope, so RAGUCCI TUBE can show
-// the signed-in user's own YouTube subscriptions. Official OAuth — no scraping.
+// Google sign-in with the YouTube scope, so RAGUCCI TUBE can read the signed-in
+// user's subscriptions AND act on their behalf when they tap (like a video,
+// subscribe to a channel). Official OAuth — no scraping.
 export const authOptions: NextAuthOptions = {
   providers: [
     GoogleProvider({
@@ -10,7 +11,7 @@ export const authOptions: NextAuthOptions = {
       clientSecret: process.env.GOOGLE_CLIENT_SECRET || "",
       authorization: {
         params: {
-          scope: "openid email profile https://www.googleapis.com/auth/youtube.readonly",
+          scope: "openid email profile https://www.googleapis.com/auth/youtube.force-ssl",
           access_type: "offline",
           prompt: "consent",
         },
