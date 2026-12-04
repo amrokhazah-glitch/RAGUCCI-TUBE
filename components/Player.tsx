@@ -163,8 +163,11 @@ export default function Player({ videoId, nextId, prevId }: { videoId: string; n
   const toggleFs = () => { setFs(!fs); reveal(); };
 
   return (
-    <div className={"ytp" + (fs ? " fs" : "")} onClick={() => { if (locked) return; show ? setShow(false) : reveal(); }}>
+    <div className={"ytp" + (fs ? " fs" : "")}>
       <div className="ytp-frame"><div ref={mountRef} className="ytp-mount" /></div>
+
+      {/* catches taps so YouTube's own chrome never activates */}
+      <div className="ytp-catch" onClick={() => { if (locked) return; show ? setShow(false) : reveal(); }} />
 
       {/* loading / tap-to-start veil */}
       {!ready && <div className="ytp-load"><span /></div>}
