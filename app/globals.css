@@ -105,7 +105,8 @@ button{font:inherit}
 .ytp-top{position:absolute;top:0;inset-inline:0;display:flex;justify-content:space-between;align-items:center;padding:8px 10px}
 .ytp-top-r{display:flex;gap:4px}
 .ytp-dl{position:absolute;top:50px;inset-inline-start:10px}
-.ytp-center{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:30px}
+.ytp-center{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:30px;pointer-events:none}
+.ytp-center .ytp-ic{pointer-events:auto}
 .ytp-play{background:rgba(0,0,0,.4);border-radius:50%;width:64px;height:64px}
 .ytp-play svg{width:40px;height:40px}
 .ytp-skip svg{width:30px;height:30px}
